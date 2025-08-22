@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jhandi Munda – Multi-user</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f5f5f5; margin: 0; padding: 10px; }
+  h1 { text-align: center; color: #333; font-size: 22px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; font-size: 14px; }
+  th, td { border: 1px solid #ccc; padding: 5px; text-align: center; }
+  th { background: #e0e0e0; font-weight: bold; }
+  .symbol { cursor: pointer; font-weight: bold; font-size: 18px; padding: 3px 8px; border: 1px solid #ccc; border-radius: 5px; margin: 0 2px; display: inline-block; }
+  .selected { background: #ffeb3b; color: #000; }
+  .admin-panel { position: sticky; top: 0; background: #f5f5f5; padding: 10px; text-align: center; z-index: 1000; }
+  button { padding: 8px 12px; margin: 5px; font-weight: bold; background: #1976d2; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; }
+  button:hover { background: #0d47a1; }
+  .history { margin-top: 15px; background: white; padding: 8px; border: 1px solid #ccc; font-size: 13px; max-height: 150px; overflow-y: auto; }
+  .dual-label { font-size: 12px; color: #555; display: block; }
+  @media (max-width: 768px){
+    table, th, td { font-size: 12px; }
+    .symbol { font-size: 16px; padding: 2px 6px; }
+    h1 { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<h1>Jhandi Munda Game<br><span class="dual-label">झंडी मुंडा खेल</span></h1>
+<div class="admin-panel">
+  <button onclick="rollDice()">Roll Dice / पासा फेंको</button>
+  <button onclick="resetGame()">Reset Game / खेल रीसेट करें</button>
+</div>
+<div style="overflow-x:auto;">
+  <table id="playerTable"></table>
+</div>
+<div class="history">
+  <h3>Game History / खेल इतिहास</h3>
+  <ul id="historyList"></ul>
+</div>
+<audio id="diceSound" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+<script>
+const symbols = ['★','●','▲','■','◆','♥'];
+let players = [];
+function initPlayers(){
+  players=[];
+  for(let i=0;i<51;i++){
+    players.push({id:i==0?'Admin / व्यवस्थापक':'Player '+i, balance:1000, bet:0, choice:null});
+  }
+  renderTable();
+}
+function renderTable(){
+  let html='<tr><th>Player / खिलाड़ी</th><th>Balance / शेष राशि</th><th>Bet / दांव</th><th>Choose Symbol / प्रतीक चुनें</th></tr>';
+  players.forEach((p,idx)=>{
+    html+=`<tr>
+      <td>${p.id}</td>
+      <td>₹${p.balance}</td>
+      <td><input type='number' min='0' value='${p.bet}' onchange='players[${idx}].bet=parseInt(this.value)||0'></td>
+      <td>${symbols.map((s)=>`<span class='symbol ${p.choice===s?'selected':''}' onclick='selectSymbol(${idx},"${s}")'>${s}</span>`).join('')}</td>
+    </tr>`;
+  });
+  document.getElementById('playerTable').innerHTML=html;
+}
+function selectSymbol(idx,s){
+  players[idx].choice=s;
+  renderTable();
+}
+function rollDice(){
+  // play sound (may require user interaction in some browsers)
+  const snd = document.getElementById('diceSound');
+  if(snd){ try{ snd.currentTime=0; snd.play(); }catch(e){} }
+  let result=symbols[Math.floor(Math.random()*symbols.length)];
+  let log=`Result: ${result} / परिणाम: ${result}`;
+  players.forEach(p=>{
+    if(p.choice===result){ p.balance+=p.bet*6; }
+    else { p.balance-=p.bet; }
+    p.bet=0; p.choice=null;
+  });
+  renderTable();
+  let li=document.createElement('li');
+  li.textContent=log;
+  document.getElementById('historyList').prepend(li);
+}
+function resetGame(){ initPlayers(); document.getElementById('historyList').innerHTML=''; }
+initPlayers();
+</script>
+</body>
+</html>
